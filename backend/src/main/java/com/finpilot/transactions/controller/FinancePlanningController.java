@@ -46,6 +46,18 @@ public class FinancePlanningController {
         jdbc.update("insert into financial_accounts(id,user_id,name,type,institution,opening_balance,currency) values(?,?,?,?,?,?,'INR')",id,user,r.name().trim(),type,blankToNull(r.institution()),balance);
         return ApiResponse.ok("Account created",Map.of("id",id,"name",r.name().trim(),"type",type,"openingBalance",balance,"currency","INR"));
     }
+    @PutMapping("/accounts/{id}")
+    public ApiResponse<Map<String,Object>> updateAccount(Authentication auth,@PathVariable UUID id,@RequestBody AccountRequest r) {
+        UUID user=owner(auth.getName());
+        if(r.name()==null||r.name().isBlank()||r.name().length()>80) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Account name is required (maximum 80 characters)");
+        Set<String> types=Set.of("BANK","CASH","WALLET","CREDIT_CARD","INVESTMENT","OTHER");
+        String type=r.type()==null?"OTHER":r.type().toUpperCase(Locale.ROOT);
+        if(!types.contains(type)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Unsupported account type");
+        BigDecimal balance=r.openingBalance()==null?BigDecimal.ZERO:r.openingBalance();
+        int count=jdbc.update("update financial_accounts set name=?,type=?,institution=?,opening_balance=?,updated_at=now() where id=? and user_id=? and is_active=true",r.name().trim(),type,blankToNull(r.institution()),balance,id,user);
+        if(count==0) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Account not found");
+        return ApiResponse.ok("Account updated",Map.of("id",id,"name",r.name().trim(),"type",type,"openingBalance",balance,"currency","INR"));
+    }
     @DeleteMapping("/accounts/{id}")
     public ApiResponse<Void> deleteAccount(Authentication auth,@PathVariable UUID id) {
         int count=jdbc.update("update financial_accounts set is_active=false,updated_at=now() where id=? and user_id=?",id,owner(auth.getName()));
