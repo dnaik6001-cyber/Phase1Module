@@ -106,15 +106,11 @@ public class TransactionService {
             List<FinancialTransactionEntity> monthValues = values.stream().filter(t -> YearMonth.from(t.getTransactionDate()).equals(m)).toList();
             trend.add(new TransactionDtos.TrendPoint(m.toString(), sum(monthValues, "INCOME"), sum(monthValues, "EXPENSE")));
         }
-        Map<String, List<FinancialTransactionEntity>> grouped = current.stream().filter(t -> t.getType().equals("EXPENSE"))
-                .collect(Collectors.groupingBy(t -> t.getCategory().getName()));
-        List<TransactionDtos.CategoryTotal> byCategory = grouped.entrySet().stream().map(e ->
-                new TransactionDtos.CategoryTotal(e.getKey(), e.getValue().get(0).getCategory().getColor(),
-                        e.getValue().stream().map(FinancialTransactionEntity::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add)))
-                .sorted(Comparator.comparing(TransactionDtos.CategoryTotal::amount).reversed()).toList();
-        return new TransactionDtos.SummaryResponse("INR", income, expenses, income.subtract(expenses), current.size(), trend, byCategory);
+        List<TransactionDtos.CategoryTotal> incomeByCategory = categoryTotals(current, "INCOME");
+        List<TransactionDtos.CategoryTotal> expenseByCategory = categoryTotals(current, "EXPENSE");
+        return new TransactionDtos.SummaryResponse("INR", income, expenses, income.subtract(expenses), current.size(), trend, incomeByCategory, expenseByCategory);
     }
-    private BigDecimal sum(List<FinancialTransactionEntity> values, String type) {
+    private List<TransactionDtos.CategoryTotal> categoryTotals(List<FinancialTransactionEntity> values, String type) {\n        Map<String, List<FinancialTransactionEntity>> grouped = values.stream().filter(t -> t.getType().equals(type))\n                .collect(Collectors.groupingBy(t -> t.getCategory().getName()));\n        return grouped.entrySet().stream().map(e -> new TransactionDtos.CategoryTotal(e.getKey(), e.getValue().get(0).getCategory().getColor(),\n                e.getValue().stream().map(FinancialTransactionEntity::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add)))\n                .sorted(Comparator.comparing(TransactionDtos.CategoryTotal::amount).reversed()).toList();\n    }\n    private BigDecimal sum(List<FinancialTransactionEntity> values, String type) {
         return values.stream().filter(t -> t.getType().equals(type)).map(FinancialTransactionEntity::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
