@@ -253,7 +253,7 @@ The authenticated finance workspace is available at `/finance` and `/planning`.
 
 ### Accounts, budgets and insights
 
-- `GET /api/finance/accounts`, `POST /api/finance/accounts`, `DELETE /api/finance/accounts/{id}` — manage account labels and opening balances. Deletion archives an account.
+- `GET /api/finance/accounts`, `POST /api/finance/accounts`, `PUT /api/finance/accounts/{id}`, `DELETE /api/finance/accounts/{id}` — manage account labels and opening balances. Deletion archives an account.
 - `GET /api/finance/budgets?month=YYYY-MM`, `PUT /api/finance/budgets`, `DELETE /api/finance/budgets/{id}` — manage monthly expense-category limits.
 - `GET /api/finance/insights?month=YYYY-MM` — aggregate cash-flow and budget insights. When an OpenAI-compatible provider is configured, the service adds a generated narrative; otherwise it returns a deterministic educational summary.
 
