@@ -237,3 +237,24 @@ After sign-in and onboarding, open **Income & expenses** from the sidebar or vis
 
 ### Run locally
 Use the existing Docker Compose workflow. Flyway applies V2 automatically when the backend starts against the configured PostgreSQL database. For a frontend-only run use `npm install` and `npm run dev` in `frontend`; for backend use Java 21 and `mvn spring-boot:run` in `backend`.
+
+
+## Finance workspace additions
+
+The authenticated finance workspace is available at `/finance` and `/planning`.
+
+### Transactions and dashboard
+
+- `GET /api/transactions/categories?type=EXPENSE|INCOME` — list shared and user-owned categories.
+- `POST /api/transactions/categories` — create a custom category.
+- `GET /api/transactions?from=YYYY-MM-DD&to=YYYY-MM-DD&type=EXPENSE&categoryId=<uuid>` — list the signed-in user's transactions with optional filters.
+- `POST /api/transactions`, `PUT /api/transactions/{id}`, `DELETE /api/transactions/{id}` — create, edit and delete transactions.
+- `GET /api/transactions/summary?month=YYYY-MM` — monthly totals, category breakdowns and six-month cash-flow trend.
+
+### Accounts, budgets and insights
+
+- `GET /api/finance/accounts`, `POST /api/finance/accounts`, `DELETE /api/finance/accounts/{id}` — manage account labels and opening balances. Deletion archives an account.
+- `GET /api/finance/budgets?month=YYYY-MM`, `PUT /api/finance/budgets`, `DELETE /api/finance/budgets/{id}` — manage monthly expense-category limits.
+- `GET /api/finance/insights?month=YYYY-MM` — aggregate cash-flow and budget insights. When an OpenAI-compatible provider is configured, the service adds a generated narrative; otherwise it returns a deterministic educational summary.
+
+All finance endpoints require a valid authenticated user session. Queries are scoped to the authenticated user's records. Monetary values are stored and displayed in INR. Configure `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` to enable generated AI commentary; never commit API keys to the repository.
