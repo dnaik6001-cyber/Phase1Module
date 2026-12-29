@@ -131,6 +131,42 @@ public class AuthService {
         sessions.findByUserIdAndRevokedAtIsNull(user.getId()).forEach(UserSessionEntity::revoke);
     }
 
+    @Transactional
+    public AuthDtos.TokenResponse socialLogin(String provider, String subject, String email, String firstName, String lastName, String userAgent) {
+        String normalizedProvider = provider.toLowerCase().trim();
+        if (!normalizedProvider.equals("google") && !normalizedProvider.equals("facebook"))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported identity provider");
+        if (subject == null || subject.isBlank() || email == null || email.isBlank())
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "The identity provider did not return a verified email");
+
+        var linked = jdbc.query("SELECT user_id FROM oauth_identities WHERE provider = ? AND provider_user_id = ?",
+                (rs, row) -> rs.getObject(1, UUID.class), normalizedProvider, subject);
+        UserEntity user;
+        if (!linked.isEmpty()) {
+            user = users.findById(linked.get(0)).orElseThrow(() ->
+                    new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Linked account no longer exists"));
+        } else {
+            String normalizedEmail = email.trim().toLowerCase();
+            user = users.findByEmailIgnoreCase(normalizedEmail).orElseGet(() -> {
+                String safeFirst = firstName == null || firstName.isBlank() ? "FinPilot" : firstName.trim();
+                String safeLast = lastName == null || lastName.isBlank() ? "User" : lastName.trim();
+                UserEntity created = users.saveAndFlush(new UserEntity(normalizedEmail,
+                        passwordEncoder.encode(randomToken()), safeFirst, safeLast));
+                profiles.save(new UserProfileEntity(created.getId()));
+                jdbc.update("INSERT INTO user_roles(user_id, role_id) VALUES (?, 1)", created.getId());
+                jdbc.update("UPDATE users SET email_verified = TRUE WHERE id = ?", created.getId());
+                return users.findById(created.getId()).orElseThrow();
+            });
+            if (!user.isEmailVerified()) {
+                jdbc.update("UPDATE users SET email_verified = TRUE, verification_token_hash = NULL, verification_token_expires_at = NULL WHERE id = ?", user.getId());
+                user.setEmailVerified(true);
+            }
+            jdbc.update("INSERT INTO oauth_identities(id, user_id, provider, provider_user_id, email) VALUES (?, ?, ?, ?, ?)",
+                    UUID.randomUUID(), user.getId(), normalizedProvider, subject, normalizedEmail);
+        }
+        return createSession(user, userAgent);
+    }
+
     private AuthDtos.TokenResponse createSession(UserEntity user, String userAgent) {
         String refresh = randomToken();
         UserSessionEntity session = sessions.save(new UserSessionEntity(user.getId(), hasher.hash(refresh), Instant.now().plusMillis(refreshExpirationMs), userAgent));

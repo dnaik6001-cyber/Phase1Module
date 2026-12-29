@@ -63,13 +63,13 @@ jobs:
           cat /tmp/finpilot-backend.log
           echo "Backend did not become healthy in time"
           exit 1
-      - name: Verify V2 Flyway migration and finance tables in PostgreSQL
+      - name: Verify Flyway migrations and finance tables in PostgreSQL
         env:
           PGPASSWORD: finpilot_test_password
         run: |
           psql -h localhost -U finpilot -d finpilot_test -v ON_ERROR_STOP=1 -c "SELECT version, success FROM flyway_schema_history ORDER BY installed_rank;"
-          psql -h localhost -U finpilot -d finpilot_test -v ON_ERROR_STOP=1 -c "SELECT to_regclass('public.transaction_categories') AS categories_table, to_regclass('public.financial_transactions') AS transactions_table;"
-          psql -h localhost -U finpilot -d finpilot_test -v ON_ERROR_STOP=1 -c "SELECT count(*) AS seeded_categories FROM transaction_categories;"
+          psql -h localhost -U finpilot -d finpilot_test -v ON_ERROR_STOP=1 -c "SELECT to_regclass('public.transaction_categories') AS categories_table, to_regclass('public.financial_transactions') AS transactions_table, to_regclass('public.financial_accounts') AS accounts_table, to_regclass('public.monthly_budgets') AS budgets_table;"
+          psql -h localhost -U finpilot -d finpilot_test -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF (SELECT count(*) FROM transaction_categories WHERE user_id IS NULL) < 10 THEN RAISE EXCEPTION 'Expected at least 10 shared default categories'; END IF; END \$\$;"
       - name: Print backend log on failure
         if: failure()
         run: cat /tmp/finpilot-backend.log || true

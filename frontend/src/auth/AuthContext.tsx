@@ -3,7 +3,7 @@ import type { PropsWithChildren } from 'react'
 import { api } from '../api/client'
 
 type User = { id: string; firstName: string; lastName: string; email: string; onboardingCompleted: boolean }
-type AuthContextValue = { user: User | null; loading: boolean; login: (email: string, password: string) => Promise<void>; register: (firstName: string, lastName: string, email: string, password: string) => Promise<void>; logout: () => Promise<void>; refreshUser: () => Promise<void> }
+type AuthContextValue = { user: User | null; loading: boolean; completeSocialLogin: (accessToken: string, refreshToken: string) => Promise<void>; login: (email: string, password: string) => Promise<void>; register: (firstName: string, lastName: string, email: string, password: string) => Promise<void>; logout: () => Promise<void>; refreshUser: () => Promise<void> }
 const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: PropsWithChildren) {
@@ -36,6 +36,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, [])
   const value = useMemo<AuthContextValue>(() => ({
     user, loading,
+    completeSocialLogin: async (accessToken, refreshToken) => {
+      localStorage.setItem('accessToken', accessToken)
+      localStorage.setItem('refreshToken', refreshToken)
+      const { data } = await api.get('/users/me')
+      setUser(data.data ?? data)
+    },
     login: async (email, password) => { const { data } = await api.post('/auth/login', { email, password }); save(data.data ?? data) },
     register: async (firstName, lastName, email, password) => { await api.post('/auth/register', { firstName, lastName, email, password }) },
     logout: async () => {
