@@ -37,6 +37,38 @@ function Shell() {
 function AuthLayout({ children, subtitle }: { children: React.ReactNode; subtitle: string }) {
   return <div className="auth-page"><div className="auth-decoration"><div className="brand"><span className="brand-mark"><Sparkles size={18} /></span>finpilot<span className="brand-ai">.ai</span></div><div className="auth-message"><span className="eyebrow">YOUR FINANCES, WITH DIRECTION</span><h2>A little more clarity.<br />A lot more confidence.</h2><p>One thoughtful place to understand where you are — and where you could go.</p><div className="auth-art"><div className="art-orbit orbit-one" /><div className="art-orbit orbit-two" /><div className="art-core"><Sparkles size={25} /></div><div className="art-note"><span className="art-note-icon">↗</span><div><b>Looking ahead</b><small>Your next chapter starts here</small></div></div></div></div><span className="auth-footnote">A calmer relationship with money starts here.</span></div><div className="auth-form-side"><div className="auth-form-wrap"><div className="mobile-brand"><span className="brand-mark"><Sparkles size={16} /></span>finpilot<span className="brand-ai">.ai</span></div><p className="auth-subtitle">{subtitle}</p>{children}<p className="legal-note">By continuing, you agree to our <a href="#terms">Terms</a> and <a href="#privacy">Privacy Policy</a>.</p></div></div></div>
 }
+function SocialLoginButtons() {
+  const [providers, setProviders] = useState({ google: false, facebook: false })
+  useEffect(() => { void api.get('/auth/providers').then(({ data }) => setProviders(data.data ?? data)).catch(() => undefined) }, [])
+  const start = (provider: 'google' | 'facebook') => {
+    const backendOrigin = new URL(import.meta.env.VITE_API_URL ?? 'http://localhost:8080/api').origin
+    window.location.assign(`${backendOrigin}/oauth2/authorization/${provider}`)
+  }
+  return <div className="social-login">
+    <div className="auth-divider"><span>OR CONTINUE WITH</span></div>
+    <div className="social-buttons">
+      <button type="button" className="social-button" disabled={!providers.google} onClick={() => start('google')}><span className="social-google">G</span><span>Google</span></button>
+      <button type="button" className="social-button" disabled={!providers.facebook} onClick={() => start('facebook')}><span className="social-facebook">f</span><span>Facebook</span></button>
+    </div>
+    {!providers.google && !providers.facebook && <p className="social-note">Social sign-in becomes available after provider credentials are configured.</p>}
+  </div>
+}
+function OAuthCallback() {
+  const { completeSocialLogin } = useAuth()
+  const navigate = useNavigate()
+  const [message, setMessage] = useState('Finishing your secure sign-in…')
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+    const accessToken = params.get('accessToken')
+    const refreshToken = params.get('refreshToken')
+    window.history.replaceState({}, document.title, window.location.pathname)
+    if (!accessToken || !refreshToken) { setMessage('We could not complete social sign-in. Please try again.'); return }
+    void completeSocialLogin(accessToken, refreshToken)
+      .then(() => navigate('/', { replace: true }))
+      .catch(() => { localStorage.removeItem('accessToken'); localStorage.removeItem('refreshToken'); setMessage('We could not finish signing you in. Please try again.') })
+  }, [])
+  return <AuthLayout subtitle="Connecting your account securely."><div className="result-symbol"><ShieldCheck size={26}/></div><h1 className="auth-title">Signing you in</h1><p className="auth-description">{message}</p><Link className="button button-quiet" to="/login">Back to sign in</Link></AuthLayout>
+}
 function Login() {
   const { login } = useAuth()
   const navigate = useNavigate()
@@ -44,14 +76,14 @@ function Login() {
   const [error, setError] = useState('')
   const { register: field, handleSubmit, formState: { errors, isSubmitting } } = useForm<LoginForm>({ resolver: zodResolver(loginSchema) })
   const submit = async (values: LoginForm) => { setError(''); try { await login(values.email, values.password); navigate(location.state?.from?.pathname ?? '/', { replace: true }) } catch { setError('Unable to sign in. Check your email and password, then try again.') } }
-  return <AuthLayout subtitle="Welcome back. Let’s pick up where you left off."><h1 className="auth-title">Sign in</h1><p className="auth-description">Your financial picture is right where you left it.</p><form className="auth-form" onSubmit={(e) => void handleSubmit(submit)(e)}><Input label="Email address" type="email" autoComplete="email" error={errors.email?.message} {...field('email')} /><Input label="Password" type="password" autoComplete="current-password" error={errors.password?.message} {...field('password')} /><div className="form-options"><label className="check-label"><input type="checkbox" /> Remember me</label><Link to="/forgot-password">Forgot password?</Link></div>{error && <p className="form-error">{error}</p>}<Button className="button-primary button-full" disabled={isSubmitting}>{isSubmitting ? 'Signing in…' : 'Sign in'} <ArrowUpRight size={16} /></Button></form><p className="auth-switch">New to FinPilot? <Link to="/register">Create an account</Link></p></AuthLayout>
+  return <AuthLayout subtitle="Welcome back. Let’s pick up where you left off."><h1 className="auth-title">Sign in</h1><p className="auth-description">Your financial picture is right where you left it.</p><SocialLoginButtons /><form className="auth-form" onSubmit={(e) => void handleSubmit(submit)(e)}><Input label="Email address" type="email" autoComplete="email" error={errors.email?.message} {...field('email')} /><Input label="Password" type="password" autoComplete="current-password" error={errors.password?.message} {...field('password')} /><div className="form-options"><label className="check-label"><input type="checkbox" /> Remember me</label><Link to="/forgot-password">Forgot password?</Link></div>{error && <p className="form-error">{error}</p>}<Button className="button-primary button-full" disabled={isSubmitting}>{isSubmitting ? 'Signing in…' : 'Sign in'} <ArrowUpRight size={16} /></Button></form><p className="auth-switch">New to FinPilot? <Link to="/register">Create an account</Link></p></AuthLayout>
 }
 function Register() {
   const { register } = useAuth(); const navigate = useNavigate()
   const [error, setError] = useState('')
   const { register: field, handleSubmit, formState: { errors, isSubmitting } } = useForm<RegisterForm>({ resolver: zodResolver(registerSchema) })
   const submit = async (values: RegisterForm) => { setError(''); try { await register(values.firstName, values.lastName, values.email, values.password); navigate('/verify-email?sent=1', { state: { email: values.email } }) } catch (error) { setError(axios.isAxiosError(error) && !error.response ? 'FinPilot’s service is unavailable. Please start the backend and try again.' : 'We couldn’t create your account. Check your details and try again.') } }
-  return <AuthLayout subtitle="A clearer relationship with money starts here."><h1 className="auth-title">Create your account</h1><p className="auth-description">A few details, then your financial journey is yours to shape.</p><form className="auth-form" onSubmit={(e) => void handleSubmit(submit)(e)}><div className="form-row"><Input label="First name" autoComplete="given-name" error={errors.firstName?.message} {...field('firstName')} /><Input label="Last name" autoComplete="family-name" error={errors.lastName?.message} {...field('lastName')} /></div><Input label="Email address" type="email" autoComplete="email" error={errors.email?.message} {...field('email')} /><Input label="Password" type="password" autoComplete="new-password" error={errors.password?.message} {...field('password')} /><p className="field-hint">Use at least 8 characters with a number and a symbol.</p>{error && <p className="form-error">{error}</p>}<Button className="button-primary button-full" disabled={isSubmitting}>{isSubmitting ? 'Creating account…' : 'Create account'} <ArrowUpRight size={16} /></Button></form><p className="auth-switch">Already have an account? <Link to="/login">Sign in</Link></p></AuthLayout>
+  return <AuthLayout subtitle="A clearer relationship with money starts here."><h1 className="auth-title">Create your account</h1><p className="auth-description">A few details, then your financial journey is yours to shape.</p><SocialLoginButtons /><form className="auth-form" onSubmit={(e) => void handleSubmit(submit)(e)}><div className="form-row"><Input label="First name" autoComplete="given-name" error={errors.firstName?.message} {...field('firstName')} /><Input label="Last name" autoComplete="family-name" error={errors.lastName?.message} {...field('lastName')} /></div><Input label="Email address" type="email" autoComplete="email" error={errors.email?.message} {...field('email')} /><Input label="Password" type="password" autoComplete="new-password" error={errors.password?.message} {...field('password')} /><p className="field-hint">Use at least 8 characters with a number and a symbol.</p>{error && <p className="form-error">{error}</p>}<Button className="button-primary button-full" disabled={isSubmitting}>{isSubmitting ? 'Creating account…' : 'Create account'} <ArrowUpRight size={16} /></Button></form><p className="auth-switch">Already have an account? <Link to="/login">Sign in</Link></p></AuthLayout>
 }
 function SimpleAuth({ title, endpoint, bodyKey, label }: { title: string; endpoint: string; bodyKey: string; label: string }) {
   const [value, setValue] = useState(''); const [message, setMessage] = useState('')
@@ -160,6 +192,6 @@ function ResetPassword() {
   return <AuthLayout subtitle="Choose a new password to secure your account."><h1 className="auth-title">Choose a new password</h1><p className="auth-description">Use at least eight characters for your new password.</p><form className="auth-form" onSubmit={(e) => void submit(e)}><Input label="New password" type="password" autoComplete="new-password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} required />{message && <p className="form-hint">{message}</p>}<Button className="button-primary button-full">Update password <ArrowUpRight size={16} /></Button></form><p className="auth-switch"><Link to="/login">Back to sign in</Link></p></AuthLayout>
 }
 function App() {
-  return <Routes><Route path="/login" element={<Login />} /><Route path="/register" element={<Register />} /><Route path="/forgot-password" element={<SimpleAuth title="Let’s get you back in" endpoint="/auth/forgot-password" bodyKey="email" label="Email address" />} /><Route path="/reset-password" element={<ResetPassword />} /><Route path="/verify-email" element={<VerifyEmail />} /><Route element={<ProtectedRoute />}><Route element={<Shell />}><Route path="/" element={<Overview />} /><Route path="/finance" element={<Finance />} /><Route path="/planning" element={<FinancePlanning />} /><Route path="/onboarding" element={<Onboarding />} /><Route path="/profile" element={<Profile />} /></Route></Route><Route path="*" element={<Navigate to="/" replace />} /></Routes>
+  return <Routes><Route path="/login" element={<Login />} /><Route path="/oauth/callback" element={<OAuthCallback />} /><Route path="/register" element={<Register />} /><Route path="/forgot-password" element={<SimpleAuth title="Let’s get you back in" endpoint="/auth/forgot-password" bodyKey="email" label="Email address" />} /><Route path="/reset-password" element={<ResetPassword />} /><Route path="/verify-email" element={<VerifyEmail />} /><Route element={<ProtectedRoute />}><Route element={<Shell />}><Route path="/" element={<Overview />} /><Route path="/finance" element={<Finance />} /><Route path="/planning" element={<FinancePlanning />} /><Route path="/onboarding" element={<Onboarding />} /><Route path="/profile" element={<Profile />} /></Route></Route><Route path="*" element={<Navigate to="/" replace />} /></Routes>
 }
 export default App
