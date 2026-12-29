@@ -154,3 +154,13 @@
  .auth-page-simple .auth-form-side{padding:18px}
  .auth-page-simple .auth-form-wrap{padding:24px 20px}
 }
+
+.optional-fields{grid-column:1/-1;border-top:1px solid #edf0ec;padding-top:11px}
+.optional-fields summary{font-size:10px;color:#60735f;font-weight:600;cursor:pointer;list-style:none;display:flex;align-items:center;gap:7px}
+.optional-fields summary:before{content:"+";width:18px;height:18px;display:grid;place-items:center;border:1px solid #dfe7dc;border-radius:5px;font-size:13px}
+.optional-fields[open] summary:before{content:"−"}
+.optional-fields-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding-top:13px}
+.optional-fields-grid .field:last-child{grid-column:1/-1}
+.dark .optional-fields{border-color:#39423a}
+.dark .optional-fields summary{color:#b9cdb4}
+@media(max-width:600px){.optional-fields-grid{grid-template-columns:1fr}.optional-fields-grid .field:last-child{grid-column:auto}}
