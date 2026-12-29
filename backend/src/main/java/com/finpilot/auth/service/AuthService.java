@@ -159,7 +159,7 @@ public class AuthService {
             });
             if (!user.isEmailVerified()) {
                 jdbc.update("UPDATE users SET email_verified = TRUE, verification_token_hash = NULL, verification_token_expires_at = NULL WHERE id = ?", user.getId());
-                user = users.findById(user.getId()).orElseThrow();
+                user.setEmailVerified(true);
             }
             jdbc.update("INSERT INTO oauth_identities(id, user_id, provider, provider_user_id, email) VALUES (?, ?, ?, ?, ?)",
                     UUID.randomUUID(), user.getId(), normalizedProvider, subject, normalizedEmail);
