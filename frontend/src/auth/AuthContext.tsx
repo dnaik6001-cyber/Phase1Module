@@ -3,7 +3,7 @@ import type { PropsWithChildren } from 'react'
 import { api } from '../api/client'
 
 type User = { id: string; firstName: string; lastName: string; email: string; onboardingCompleted: boolean }
-type AuthContextValue = { user: User | null; loading: boolean; login: (email: string, password: string) => Promise<void>; register: (firstName: string, lastName: string, email: string, password: string) => Promise<void>; logout: () => Promise<void>; refreshUser: () => Promise<void> }
+type AuthContextValue = { user: User | null; loading: boolean; completeSocialLogin: (accessToken: string, refreshToken: string) => Promise<void>; login: (email: string, password: string) => Promise<void>; register: (firstName: string, lastName: string, email: string, password: string) => Promise<void>; logout: () => Promise<void>; refreshUser: () => Promise<void> }
 const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: PropsWithChildren) {
