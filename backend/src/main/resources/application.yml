@@ -67,10 +67,6 @@ app:
     base-url: ${LLM_BASE_URL:}
     api-key: ${LLM_API_KEY:}
     model: ${LLM_MODEL:}
-springdoc:
-  swagger-ui:
-    path: /swagger-ui.html
-
   security:
     oauth2:
       client:
@@ -93,3 +89,7 @@ springdoc:
             token-uri: https://graph.facebook.com/v19.0/oauth/access_token
             user-info-uri: https://graph.facebook.com/me?fields=id,first_name,last_name,name,email
             user-name-attribute: id
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
