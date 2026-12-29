@@ -110,7 +110,14 @@ public class TransactionService {
         List<TransactionDtos.CategoryTotal> expenseByCategory = categoryTotals(current, "EXPENSE");
         return new TransactionDtos.SummaryResponse("INR", income, expenses, income.subtract(expenses), current.size(), trend, incomeByCategory, expenseByCategory);
     }
-    private List<TransactionDtos.CategoryTotal> categoryTotals(List<FinancialTransactionEntity> values, String type) {\n        Map<String, List<FinancialTransactionEntity>> grouped = values.stream().filter(t -> t.getType().equals(type))\n                .collect(Collectors.groupingBy(t -> t.getCategory().getName()));\n        return grouped.entrySet().stream().map(e -> new TransactionDtos.CategoryTotal(e.getKey(), e.getValue().get(0).getCategory().getColor(),\n                e.getValue().stream().map(FinancialTransactionEntity::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add)))\n                .sorted(Comparator.comparing(TransactionDtos.CategoryTotal::amount).reversed()).toList();\n    }\n    private BigDecimal sum(List<FinancialTransactionEntity> values, String type) {
+    private List<TransactionDtos.CategoryTotal> categoryTotals(List<FinancialTransactionEntity> values, String type) {
+        Map<String, List<FinancialTransactionEntity>> grouped = values.stream().filter(t -> t.getType().equals(type))
+                .collect(Collectors.groupingBy(t -> t.getCategory().getName()));
+        return grouped.entrySet().stream().map(e -> new TransactionDtos.CategoryTotal(e.getKey(), e.getValue().get(0).getCategory().getColor(),
+                e.getValue().stream().map(FinancialTransactionEntity::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add)))
+                .sorted(Comparator.comparing(TransactionDtos.CategoryTotal::amount).reversed()).toList();
+    }
+    private BigDecimal sum(List<FinancialTransactionEntity> values, String type) {
         return values.stream().filter(t -> t.getType().equals(type)).map(FinancialTransactionEntity::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
