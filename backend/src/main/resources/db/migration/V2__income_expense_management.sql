@@ -1,5 +1,5 @@
 ALTER TABLE user_profiles ALTER COLUMN currency SET DEFAULT 'INR';
-ALTER TABLE financial_preferences ALTER COLUMN currency SET DEFAULT 'INR';
+ALTER TABLE financial_preferences ALTER COLUMN currency SET DEFAULT 'INR';\nUPDATE user_profiles SET currency = 'INR' WHERE currency = 'USD';\nUPDATE financial_preferences SET currency = 'INR' WHERE currency = 'USD';
 
 CREATE TABLE transaction_categories (
     id UUID PRIMARY KEY,
