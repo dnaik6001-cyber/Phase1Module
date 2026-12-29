@@ -36,6 +36,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, [])
   const value = useMemo<AuthContextValue>(() => ({
     user, loading,
+    completeSocialLogin: async (accessToken, refreshToken) => {
+      localStorage.setItem('accessToken', accessToken)
+      localStorage.setItem('refreshToken', refreshToken)
+      const { data } = await api.get('/users/me')
+      setUser(data.data ?? data)
+    },
     login: async (email, password) => { const { data } = await api.post('/auth/login', { email, password }); save(data.data ?? data) },
     register: async (firstName, lastName, email, password) => { await api.post('/auth/register', { firstName, lastName, email, password }) },
     logout: async () => {
