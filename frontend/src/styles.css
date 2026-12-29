@@ -37,3 +37,13 @@
 .budget-progress small.budget-over{color:#b45e50}
 .planning-footer{margin-top:14px}
 @media(max-width:800px){.planning-grid{grid-template-columns:1fr}.planning-stats{grid-template-columns:repeat(2,1fr)}}
+
+.finance-filters{display:grid;grid-template-columns:minmax(160px,220px) minmax(220px,1fr);gap:12px;margin:14px 0 18px}
+.search-input{position:relative;display:flex;align-items:center}
+.search-input>svg{position:absolute;left:10px;color:#899289;z-index:1}
+.search-input .input{padding-left:31px}
+.finance-form-actions,.finance-row-actions{display:flex;align-items:center;gap:7px}
+.finance-row-actions{margin-left:3px}
+.finance-row-actions .icon-button{width:27px;height:27px;border:1px solid #edf0ec;border-radius:5px}
+.finance-form .finance-form-actions{grid-column:1/-1}
+@media(max-width:650px){.finance-filters{grid-template-columns:1fr}.finance-row{gap:8px}.finance-row-main{min-width:0}.finance-row-main strong,.finance-row-main span{overflow-wrap:anywhere}}
