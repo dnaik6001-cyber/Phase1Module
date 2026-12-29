@@ -196,3 +196,44 @@ The onboarding score is calculated from risk comfort, investment horizon, and st
 - Deploy the backend Dockerfile to Render/Railway with PostgreSQL, a private `DATABASE_URL`, a strong `JWT_SECRET`, and `FRONTEND_URL` set to the deployed frontend origin.
 - Deploy `ml-service` with its Dockerfile when needed; currently it exposes only a health endpoint.
 - SMTP is optional locally; configure provider credentials and `SMTP_ENABLED=true` for a deployed environment.
+
+
+## Income & Expenses (feature branch)
+
+The `feature/income-expense-management` branch adds an authenticated finance workspace backed by PostgreSQL and Spring Boot.
+
+### Currency and data model
+- Transaction amounts are stored as `NUMERIC(19,2)` and returned in INR (₹); floating-point arithmetic is not used for server-side money calculations.
+- A transaction belongs to the authenticated user and has an `INCOME` or `EXPENSE` type, category, amount, description, date, optional payment method/merchant/notes, and recurring flag.
+- System categories are shared and read-only; custom categories belong to their creating user.
+- Existing V1 identity/onboarding migration is unchanged. V2 adds finance tables and changes profile/preference currency defaults to INR.
+
+### API (JWT required)
+- `GET /api/finance/categories?type=INCOME|EXPENSE` — list system and personal categories.
+- `POST /api/finance/categories` — create a personal category. Body: `{ "name": "Freelance", "type": "INCOME", "color": "#63866A" }`.
+- `GET /api/finance/transactions?from=YYYY-MM-DD&to=YYYY-MM-DD&type=INCOME|EXPENSE` — list the authenticated user's transactions in the date range (defaults to current month).
+- `POST /api/finance/transactions` — create a transaction.
+- `PUT /api/finance/transactions/{id}` — update an owned transaction.
+- `DELETE /api/finance/transactions/{id}` — delete an owned transaction.
+- `GET /api/finance/dashboard?month=YYYY-MM` — monthly income, expenses, net cash flow, savings rate, category totals and daily totals.
+
+Transaction request example:
+```json
+{
+  "categoryId": "category-uuid",
+  "type": "EXPENSE",
+  "amount": 425.50,
+  "description": "Groceries",
+  "transactionDate": "2026-12-29",
+  "paymentMethod": "UPI",
+  "merchant": "Local supermarket",
+  "notes": "",
+  "recurring": false
+}
+```
+
+### Frontend
+After sign-in and onboarding, open **Income & expenses** from the sidebar or visit `/finance`. Choose a month, record income/expenses, create custom categories, review the transaction list and view three pie charts: expense mix, income mix, and income utilization (including an explicit overspending state).
+
+### Run locally
+Use the existing Docker Compose workflow. Flyway applies V2 automatically when the backend starts against the configured PostgreSQL database. For a frontend-only run use `npm install` and `npm run dev` in `frontend`; for backend use Java 21 and `mvn spring-boot:run` in `backend`.
