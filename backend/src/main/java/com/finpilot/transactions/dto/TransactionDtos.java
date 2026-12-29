@@ -7,7 +7,7 @@ import java.util.UUID;
 
 public final class TransactionDtos {
     private TransactionDtos() {}
-    public record CategoryRequest(@NotBlank @Size(max = 60) String name, @Pattern(regexp = "INCOME|EXPENSE") String type,
+    public record CategoryRequest(@NotBlank @Size(max = 60) String name, @NotBlank @Pattern(regexp = "INCOME|EXPENSE") String type,
             @Pattern(regexp = "#[0-9A-Fa-f]{6}") String color, @Size(max = 40) String icon) {}
     public record CategoryResponse(UUID id, String name, String type, String color, String icon, boolean custom) {}
     public record TransactionRequest(@NotNull UUID categoryId, @NotBlank @Pattern(regexp = "INCOME|EXPENSE") String type,
@@ -20,5 +20,5 @@ public final class TransactionDtos {
     public record TrendPoint(String month, BigDecimal income, BigDecimal expenses) {}
     public record CategoryTotal(String categoryName, String color, BigDecimal amount) {}
     public record SummaryResponse(String currency, BigDecimal income, BigDecimal expenses, BigDecimal net,
-            long transactionCount, java.util.List<TrendPoint> monthlyTrend, java.util.List<CategoryTotal> expenseByCategory) {}
+            long transactionCount, java.util.List<TrendPoint> monthlyTrend, java.util.List<CategoryTotal> incomeByCategory, java.util.List<CategoryTotal> expenseByCategory) {}
 }
