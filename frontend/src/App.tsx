@@ -10,7 +10,8 @@ import type { LoginForm, RegisterForm } from './auth/schemas'
 import { useAuth } from './auth/AuthContext'
 import { Button, Card, Input, PageTitle, Stepper, ThemeToggle } from './components/ui'
 import { api } from './api/client'
-import Finance from './pages/Finance'\nimport FinancePlanning from './pages/FinancePlanning'
+import Finance from './pages/Finance'
+import FinancePlanning from './pages/FinancePlanning'
 
 function ProtectedRoute() {
   const { user, loading } = useAuth()
