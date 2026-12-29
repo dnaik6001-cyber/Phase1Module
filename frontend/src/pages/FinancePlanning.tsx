@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowUpRight, Pencil, Plus, RefreshCw, Sparkles, Trash2 } from 'lucide-react'
+import { Pencil, Plus, RefreshCw, Sparkles, Trash2 } from 'lucide-react'
 import { api } from '../api/client'
 import { Button, Card, Input, PageTitle } from '../components/ui'
 
