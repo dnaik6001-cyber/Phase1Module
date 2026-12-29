@@ -24,18 +24,49 @@ function ProtectedRoute() {
 function Shell() {
   const { user, logout } = useAuth()
   const [menuOpen, setMenuOpen] = useState(false)
+  const location = useLocation()
+  const nav = [
+    { to: '/', label: 'Overview', icon: LayoutDashboard },
+    { to: '/finance', label: 'Transactions', icon: WalletCards },
+    { to: '/planning', label: 'Accounts & budgets', icon: Settings2 },
+    { to: '/onboarding', label: 'Financial profile', icon: ShieldCheck },
+    { to: '/profile', label: 'Settings', icon: CircleHelp },
+  ]
+  const current = nav.find(item => item.to === location.pathname)?.label ?? 'Overview'
   return <div className="app-shell">
+    {menuOpen && <button className="sidebar-backdrop" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
     <aside className={`sidebar ${menuOpen ? 'sidebar-open' : ''}`}>
-      <Link to="/" className="brand"><span className="brand-mark"><Sparkles size={18} /></span><span>finpilot<span className="brand-ai">.ai</span></span></Link>
-      <div className="workspace-label">WORKSPACE</div>
-      <nav className="nav-links"><Link to="/" className="nav-link"><LayoutDashboard size={18} />Overview</Link><Link to="/finance" className="nav-link"><WalletCards size={18} />Income & expenses</Link><Link to="/planning" className="nav-link"><Sparkles size={18} />Budgets & AI insights</Link><Link to="/onboarding" className="nav-link"><WalletCards size={18} />Financial profile</Link><Link to="/profile" className="nav-link"><Settings2 size={18} />My account</Link></nav>
-      <div className="sidebar-bottom"><Card className="upgrade-card"><span className="upgrade-icon"><Sparkles size={15} /></span><strong>Your money, in focus.</strong><p>Build a clearer picture of your financial future.</p><a href="#profile">Explore your profile <ArrowUpRight size={13} /></a></Card><a className="nav-link support-link" href="mailto:support@finpilot.ai"><CircleHelp size={17} />Help & support</a><div className="user-card"><div className="avatar">{user?.firstName?.[0] ?? 'F'}</div><div className="user-meta"><strong>{user?.firstName} {user?.lastName}</strong><span>{user?.email}</span></div><button className="icon-button" aria-label="Sign out" onClick={() => void logout()}><LogOut size={16} /></button></div></div>
+      <Link to="/" className="brand" onClick={() => setMenuOpen(false)}><span className="brand-mark">F</span><span>FinPilot</span></Link>
+      <div className="workspace-label">MENU</div>
+      <nav className="nav-links">{nav.map(item => {
+        const Icon = item.icon
+        const active = item.to === '/' ? location.pathname === '/' : location.pathname.startsWith(item.to)
+        return <Link key={item.to} to={item.to} onClick={() => setMenuOpen(false)} className={`nav-link ${active ? 'nav-link-active' : ''}`} aria-current={active ? 'page' : undefined}><Icon size={17}/><span>{item.label}</span></Link>
+      })}</nav>
+      <div className="sidebar-bottom">
+        <a className="nav-link support-link" href="mailto:support@finpilot.ai"><CircleHelp size={17}/><span>Help & support</span></a>
+        <div className="user-card"><div className="avatar">{user?.firstName?.[0] ?? 'F'}</div><div className="user-meta"><strong>{user?.firstName} {user?.lastName}</strong><span>{user?.email}</span></div><button className="icon-button" aria-label="Sign out" title="Sign out" onClick={() => void logout()}><LogOut size={16}/></button></div>
+      </div>
     </aside>
-    <main className="main-panel"><header className="topbar"><button className="icon-button mobile-menu" onClick={() => setMenuOpen(!menuOpen)} aria-label="Open menu"><Menu size={19} /></button><div className="breadcrumb">Personal finance <span>/</span> <b>Overview</b></div><div className="topbar-actions"><ThemeToggle /><button className="icon-button notification-button" aria-label="Notifications"><Bell size={18} /><i /></button><div className="topbar-divider" /><div className="topbar-user"><span>{user?.firstName}</span><ChevronDown size={14} /></div><div className="avatar avatar-small">{user?.firstName?.[0] ?? 'F'}</div></div></header><div className="content"><Outlet /></div></main>
+    <main className="main-panel">
+      <header className="topbar">
+        <button className="icon-button mobile-menu" onClick={() => setMenuOpen(v => !v)} aria-label="Toggle navigation"><Menu size={19}/></button>
+        <div className="breadcrumb"><span>FinPilot</span><span aria-hidden="true">/</span><b>{current}</b></div>
+        <div className="topbar-actions"><ThemeToggle/><div className="avatar avatar-small" title={user?.firstName}>{user?.firstName?.[0] ?? 'F'}</div></div>
+      </header>
+      <div className="content"><Outlet/></div>
+    </main>
   </div>
 }
 function AuthLayout({ children, subtitle }: { children: React.ReactNode; subtitle: string }) {
-  return <div className="auth-page"><div className="auth-decoration"><div className="brand"><span className="brand-mark"><Sparkles size={18} /></span>finpilot<span className="brand-ai">.ai</span></div><div className="auth-message"><span className="eyebrow">YOUR FINANCES, WITH DIRECTION</span><h2>A little more clarity.<br />A lot more confidence.</h2><p>One thoughtful place to understand where you are — and where you could go.</p><div className="auth-art"><div className="art-orbit orbit-one" /><div className="art-orbit orbit-two" /><div className="art-core"><Sparkles size={25} /></div><div className="art-note"><span className="art-note-icon">↗</span><div><b>Looking ahead</b><small>Your next chapter starts here</small></div></div></div></div><span className="auth-footnote">A calmer relationship with money starts here.</span></div><div className="auth-form-side"><div className="auth-form-wrap"><div className="mobile-brand"><span className="brand-mark"><Sparkles size={16} /></span>finpilot<span className="brand-ai">.ai</span></div><p className="auth-subtitle">{subtitle}</p>{children}<p className="legal-note">By continuing, you agree to our <a href="#terms">Terms</a> and <a href="#privacy">Privacy Policy</a>.</p></div></div></div>
+  return <div className="auth-page auth-page-simple">
+    <div className="auth-form-side"><div className="auth-form-wrap">
+      <Link to="/login" className="brand auth-brand"><span className="brand-mark">F</span><span>FinPilot</span></Link>
+      <p className="auth-subtitle">{subtitle}</p>
+      {children}
+      <p className="legal-note">Your account information is protected.</p>
+    </div></div>
+  </div>
 }
 function SocialLoginButtons() {
   const [providers, setProviders] = useState({ google: false, facebook: false })
@@ -156,7 +187,18 @@ function Onboarding() {
 }
 function Overview() {
   const { user } = useAuth()
-  return <><PageTitle eyebrow="YOUR FINANCIAL OVERVIEW" title={`Good to have you here, ${user?.firstName}.`} action={<Button className="button-outline"><Sparkles size={15} /> Your financial profile</Button>} /><Card className="welcome-card"><div className="welcome-copy"><span className="welcome-tag"><Sparkles size={14} /> YOUR NEXT CHAPTER</span><h2>Your financial picture,<br />all in one place.</h2><p>A thoughtful first step makes everything else feel a little clearer.</p><Link className="button button-primary" to="/onboarding">Explore your profile <ArrowUpRight size={15} /></Link></div><div className="welcome-visual"><div className="welcome-orbit orbit-a" /><div className="welcome-orbit orbit-b" /><div className="welcome-coin"><Sparkles size={26} /></div><span className="float-label label-top">A fresh perspective</span><span className="float-label label-bottom">Your goals, your pace</span></div></Card><div className="section-heading"><div><span className="eyebrow">A GOOD PLACE TO START</span><h2>Small steps, clearer picture.</h2></div><span className="section-caption">A little progress adds up.</span></div><div className="insight-grid">{[{ icon: '01', title: 'Know where you stand', text: 'Bring income, spending and commitments into one simple view.', color: 'sage' }, { icon: '02', title: 'Make goals feel closer', text: 'Turn what matters to you into clear, manageable next steps.', color: 'sand' }, { icon: '03', title: 'See the whole picture', text: 'Get a thoughtful starting point shaped around your own situation.', color: 'lavender' }].map((item) => <Card className="insight-card" key={item.title}><span className={`insight-number ${item.color}`}>{item.icon}</span><h3>{item.title}</h3><p>{item.text}</p><Link to="/onboarding">Get started <ArrowUpRight size={14} /></Link></Card>)}</div><div className="dashboard-footnote"><ShieldCheck size={15} /><span>Built around your choices. Your financial information stays private.</span></div></>
+  return <>
+    <PageTitle title={`Welcome back, ${user?.firstName ?? ''}`} />
+    <div className="overview-intro">
+      <div><h2>Manage your money in one place.</h2><p>Track transactions, organise accounts and set monthly budgets.</p></div>
+      <Link to="/finance" className="button button-primary">Add a transaction <ArrowUpRight size={15}/></Link>
+    </div>
+    <div className="overview-links">
+      <Link to="/finance" className="overview-link-card"><span className="overview-link-icon"><WalletCards size={20}/></span><span><strong>Transactions</strong><small>Add income, record expenses and review activity.</small></span><ArrowUpRight size={17}/></Link>
+      <Link to="/planning" className="overview-link-card"><span className="overview-link-icon"><Settings2 size={20}/></span><span><strong>Accounts & budgets</strong><small>Manage bank accounts and monthly spending limits.</small></span><ArrowUpRight size={17}/></Link>
+      <Link to="/onboarding" className="overview-link-card"><span className="overview-link-icon"><ShieldCheck size={20}/></span><span><strong>Financial profile</strong><small>Review the information used for your financial profile.</small></span><ArrowUpRight size={17}/></Link>
+    </div>
+  </>
 }
 function Profile() {
   const { user, logout, refreshUser } = useAuth()
