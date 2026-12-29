@@ -7,7 +7,8 @@ import { Button, Card, Input, PageTitle } from '../components/ui'
 
 type Category = { id: string; name: string; type: 'INCOME' | 'EXPENSE'; color: string; custom: boolean }
 type Tx = { id: string; categoryId: string; categoryName: string; categoryColor: string; type: 'INCOME' | 'EXPENSE'; amount: number; description: string; transactionDate: string; paymentMethod?: string; merchant?: string; notes?: string }
-type CategoryTotal = { categoryName: string; color: string; amount: number }\ntype Dashboard = { currency: string; income: number; expenses: number; net: number; transactionCount: number; monthlyTrend: {month:string;income:number;expenses:number}[]; incomeByCategory: CategoryTotal[]; expenseByCategory: CategoryTotal[] }
+type CategoryTotal = { categoryName: string; color: string; amount: number }
+type Dashboard = { currency: string; income: number; expenses: number; net: number; transactionCount: number; monthlyTrend: {month:string;income:number;expenses:number}[]; incomeByCategory: CategoryTotal[]; expenseByCategory: CategoryTotal[] }
 const money = (v:number) => new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(v)
 const today = new Date().toISOString().slice(0,10)
 const monthNow = today.slice(0,7)
